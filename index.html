@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gefangen in der Zeit – Exit Game Geschichte</title>
+<meta name="claude:search" content="Ein zehnminütiges Exit Game Geschichte für die 4. Klasse, gedacht fürs iPad. Kinder lösen Rätsel zu Steinzeit, Ägypten, Römern und Mittelalter und ordnen zum Schluss die Zeiten.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#dcecef;--card:#fff;--ink:#12343b;--btn:#eef4f5;--gold:#ffc53d;--ok:#1f8a5b;--no:#c4453c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f2a31;--card:#173b44;--ink:#eef8f9;--btn:#21505b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f2a31;--card:#173b44;--ink:#eef8f9;--btn:#21505b}
+html{scroll-padding-top:env(safe-area-inset-top,0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.45 Fredoka,system-ui,sans-serif;text-align:center}
+main{max-width:720px;margin:auto;padding:20px 16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.locks{font-size:30px;letter-spacing:6px}
+.card{background:var(--card);border-radius:24px;padding:24px 18px;margin-top:16px}
+h1{font-size:34px;margin:4px 0 12px}
+.big{font-size:64px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}
+button{font:600 22px Fredoka,system-ui,sans-serif;color:var(--ink);background:var(--btn);border:3px solid transparent;border-radius:16px;padding:14px;min-height:64px;touch-action:manipulation}
+button.on{border-color:var(--gold)}
+.main{background:var(--gold);color:#12343b;padding:14px 32px}
+.code{font-size:40px;letter-spacing:8px;min-height:58px;margin:8px}
+#msg{min-height:64px;font-weight:600}
+.small{font-size:18px;min-height:48px}
+</style>
+</head>
+<body>
+<main>
+<header><span class="locks" id="locks"></span><span id="time"></span><button class="small" id="reset" hidden>Neu starten</button></header>
+<div class="card" id="app"></div>
+</main>
+<script>
+const app=document.getElementById('app'),$=id=>document.getElementById(id);
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const R=[
+{i:'🔥',t:'Steinzeit',q:'Deine Zeitmaschine ist in der Steinzeit gelandet. Tippe die <b>3 Dinge</b> an, die es damals schon gab.',o:['Faustkeil','Handy','Speer','Fahrrad','Höhlenbild','Brille'],a:['Faustkeil','Speer','Höhlenbild'],multi:1,h:'Überlege: Was kann man nur aus Stein, Holz und Farbe machen?',f:'Die Menschen jagten, sammelten und malten an Höhlenwände.'},
+{i:'🔺',t:'Altes Ägypten',q:'Auf der Pyramide steht eine Geheimschrift:<div class="code">● ▲ ■</div>● = N &nbsp; ★ = A &nbsp; ▲ = I &nbsp; ◆ = O &nbsp; ■ = L<br>Welcher Fluss ist gemeint?',o:['L','A','N','O','I'],word:'NIL',h:'Übersetze ein Zeichen nach dem anderen, von links nach rechts.',f:'Der Nil brachte Wasser und fruchtbaren Schlamm auf die Felder.'},
+{i:'🏛️',t:'Bei den Römern',q:'Die Römer schrieben Zahlen so:<br><b>I = 1 &nbsp; V = 5 &nbsp; X = 10</b><br>Welche Zahl steht am Tor?<div class="code">XVII</div>',o:['1','2','3','4','5','6','7','8','9','0'],word:'17',h:'Zähle zusammen: X + V + I + I',f:'Römische Zahlen findest du heute noch auf manchen Uhren.'},
+{i:'🏰',t:'Im Mittelalter',q:'Die Zugbrücke ist oben! Löse das Rätsel:<br><i>„Ich trage eine Rüstung, kämpfe mit dem Schwert und lerne zuerst als Page und Knappe.“</i>',o:['Bauer','Ritter','Mönch','Kaufmann'],a:['Ritter'],h:'Diese Person reitet auch auf Turnieren.',f:'Mit etwa 7 Jahren wurde man Page, mit etwa 14 Knappe.'},
+{i:'⏳',t:'Die Zeitmaschine',q:'Letztes Schloss! Tippe die Zeiten in der richtigen Reihenfolge an: <b>Was war zuerst?</b>',o:['Mittelalter','Steinzeit','Römer','Heute'],order:['Steinzeit','Römer','Mittelalter','Heute'],h:'Beginne mit Höhlen und Faustkeilen. Ritter kamen nach den Römern.',f:'Du hast die Zeit wieder in Ordnung gebracht.'}];
+let n,sel,start,timer;
+function head(){$('locks').textContent=R.map((_,k)=>k<n?'🔓':'🔒').join('')}
+function intro(){clearInterval(timer);n=0;head();$('time').textContent='';$('reset').hidden=true;
+app.innerHTML='<p class="big">⏳</p><h1>Gefangen in der Zeit</h1><p>Deine Zeitmaschine ist kaputt! Knacke <b>5 Schlösser</b>, um in die Gegenwart zurückzukommen. Du hast etwa 10 Minuten.</p><button class="main" id="go">Zeitreise starten</button>';
+$('go').onclick=()=>{start=Date.now();$('reset').hidden=false;timer=setInterval(tick,1000);tick();room()}}
+function tick(){const s=600-Math.floor((Date.now()-start)/1000);$('time').textContent=s>0?'⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'⏱ Endspurt!'}
+function room(){const r=R[n];sel=[];head();
+app.innerHTML=`<p class="big">${r.i}</p><h1>${r.t}</h1><div>${r.q}</div><div class="code" id="out"></div><div class="grid" id="g"></div><p id="msg" aria-live="polite"></p><button id="hint">💡 Tipp</button> <button id="del">Löschen</button> <button class="main" id="ok">Schloss öffnen</button>`;
+(r.word?r.o:mix(r.o)).forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>pick(v,b);$('g').append(b)});
+$('hint').onclick=()=>$('msg').textContent=r.h;$('del').onclick=room;$('ok').onclick=check;scrollTo(0,0)}
+function pick(v,b){const r=R[n];$('msg').textContent='';
+if(r.word){if(sel.length<r.word.length)sel.push(v)}
+else if(r.multi||r.order){const k=sel.indexOf(v);k<0?sel.push(v):sel.splice(k,1);b.classList.toggle('on')}
+else{sel=[v];[...$('g').children].forEach(c=>c.classList.toggle('on',c===b))}
+if(r.word||r.order)$('out').textContent=sel.join(r.order?' → ':'');
+if(r.order)$('out').style.cssText='font-size:22px;letter-spacing:0'}
+function check(){const r=R[n];
+const good=r.word?sel.join('')===r.word:r.order?sel.join()===r.order.join():sel.length===r.a.length&&r.a.every(x=>sel.includes(x));
+if(!good){$('msg').style.color='var(--no)';$('msg').textContent='Das Schloss klemmt noch. Probiere es noch einmal!';return}
+n++;head();
+app.innerHTML=`<p class="big">🔓</p><h1 style="color:var(--ok)">Geknackt!</h1><p>${r.f}</p><button class="main" id="next">Weiter</button>`;
+$('next').onclick=n<R.length?room:end}
+function end(){clearInterval(timer);const s=Math.floor((Date.now()-start)/1000);
+app.innerHTML=`<p class="big">🏆</p><h1>Zurück in der Gegenwart!</h1><p>Super, du bist eine echte Geschichtsforscherin oder ein echter Geschichtsforscher.<br>Deine Zeit: <b>${Math.floor(s/60)} min ${s%60} s</b></p><button class="main" id="again">Für das nächste Kind</button>`;
+$('again').onclick=intro}
+let armed;
+$('reset').onclick=()=>{if(armed){intro();armed=0;$('reset').textContent='Neu starten';return}armed=1;$('reset').textContent='Wirklich?';setTimeout(()=>{armed=0;$('reset').textContent='Neu starten'},3000)};
+intro();
+</script>
+</body>
+</html>
